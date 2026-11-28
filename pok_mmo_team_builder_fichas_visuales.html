@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokéMMO Team Builder — Fichas de Equipo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Configuración base de tipografía y variables de tema (Modo Claro estilo WeChat y Modo Oscuro de bajo brillo) */
+    :root {
+      --bg-app: #f4f5f7;
+      --bg-header: rgba(255, 255, 255, 0.92);
+      --bg-card: #ffffff;
+      --bg-sprite-box: #e9ece6;
+      --bg-note: #eff6ff;
+      --text-note: #2563eb;
+      --text-main: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #9ca3af;
+      --border-subtle: #e5e7eb;
+      --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.04);
+      --pill-empty-bg: #ebedf0;
+      --pill-empty-text: #9ca3af;
+    }
+
+    html.dark {
+      --bg-app: #0f1115;
+      --bg-header: rgba(23, 26, 33, 0.92);
+      --bg-card: #171a21;
+      --bg-sprite-box: #222630;
+      --bg-note: #1a2639;
+      --text-note: #60a5fa;
+      --text-main: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --border-subtle: #262b36;
+      --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.35);
+      --pill-empty-bg: #232732;
+      --pill-empty-text: #6b7280;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(10px);
+    }
+
+    .poke-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.25s ease;
+    }
+
+    .sprite-box {
+      background-color: var(--bg-sprite-box);
+    }
+
+    .note-banner {
+      background-color: var(--bg-note);
+      color: var(--text-note);
+    }
+
+    .move-empty {
+      background-color: var(--pill-empty-bg);
+      color: var(--pill-empty-text);
+    }
+
+    .divider-v {
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    /* Colores oficiales de Tipos Elementales (estilo PokéMMO / WeChat Mini App) */
+    .type-Normal    { background-color: #a8a77a; color: #ffffff; }
+    .type-Fuego     { background-color: #ee8130; color: #ffffff; }
+    .type-Agua      { background-color: #3b82f6; color: #ffffff; }
+    .type-Planta    { background-color: #22c55e; color: #ffffff; }
+    .type-Electrico { background-color: #eab308; color: #ffffff; }
+    .type-Hielo     { background-color: #67c5c2; color: #ffffff; }
+    .type-Lucha     { background-color: #c22e28; color: #ffffff; }
+    .type-Veneno    { background-color: #a33ea1; color: #ffffff; }
+    .type-Tierra    { background-color: #d4b465; color: #ffffff; }
+    .type-Volador   { background-color: #a98ff3; color: #ffffff; }
+    .type-Psiquico  { background-color: #f45588; color: #ffffff; }
+    .type-Bicho     { background-color: #a6b91a; color: #ffffff; }
+    .type-Roca      { background-color: #b6a136; color: #ffffff; }
+    .type-Fantasma  { background-color: #735797; color: #ffffff; }
+    .type-Dragon    { background-color: #6f35fc; color: #ffffff; }
+    .type-Siniestro { background-color: #705746; color: #ffffff; }
+    .type-Acero     { background-color: #9eb7b8; color: #ffffff; }
+
+    /* Colores de Tier */
+    .tier-OU    { background-color: #e14938; color: #ffffff; }
+    .tier-UU    { background-color: #2c82c9; color: #ffffff; }
+    .tier-NU    { background-color: #27ae60; color: #ffffff; }
+    .tier-Ubers { background-color: #8e44ad; color: #ffffff; }
+    .tier-LC    { background-color: #f39c12; color: #ffffff; }
+    .tier-Untiered { background-color: #6b7280; color: #ffffff; }
+
+    /* Modo Captura / Vista Limpia: oculta botones de control para pantallazos limpios */
+    body.capture-mode .edit-control {
+      display: none !important;
+    }
+
+    body.capture-mode .app-header {
+      position: static;
+    }
+
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- Barra Superior estilo App Móvil / WeChat Mini App -->
+  <header class="app-header sticky top-0 z-30 px-3 py-2.5 sm:px-6">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <!-- Título e Identificador -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center text-white font-extrabold text-sm shadow-sm shrink-0">
+          P
+        </div>
+        <div class="truncate">
+          <input
+            id="teamTitleInput"
+            type="text"
+            value="Lista de Equipo — PokéMMO"
+            aria-label="Nombre del equipo"
+            class="bg-transparent font-bold text-base sm:text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 rounded px-1 -ml-1 w-full truncate"
+          />
+          <p class="text-[11px] text-gray-400 leading-none mt-0.5 edit-control" id="teamCounterLabel">6 / 6 Pokémon</p>
+        </div>
+      </div>
+
+      <!-- Controles de acción rápida -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Botón Compartir Equipo con Amigo -->
+        <button
+          onclick="openShareModal()"
+          title="Compartir equipo con un amigo"
+          class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold shadow-xs transition flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+          </svg>
+          <span>Compartir</span>
+        </button>
+
+        <!-- Botón Modo Captura (Oculta botones para sacar captura limpia) -->
+        <button
+          id="toggleCaptureBtn"
+          onclick="toggleCaptureMode()"
+          title="Alternar Modo Captura (Vista Limpia)"
+          class="px-2.5 py-1.5 rounded-full text-xs font-semibold border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition flex items-center gap-1.5"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span id="captureBtnText" class="hidden sm:inline">Vista Limpia</span>
+        </button>
+
+        <!-- Botón Modo Claro / Oscuro -->
+        <button
+          id="themeToggleBtn"
+          onclick="toggleTheme()"
+          title="Cambiar tema claro/oscuro"
+          class="p-1.5 rounded-full border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+        >
+          <svg id="sunIcon" class="w-4 h-4 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner informativo cuando se abre un equipo compartido por enlace -->
+  <div id="sharedBanner" class="hidden max-w-3xl mx-auto px-3 sm:px-4 pt-3 edit-control">
+    <div class="bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-indigo-800 dark:text-indigo-200">
+        <span class="text-base">📩</span>
+        <span>Estás viendo un <strong>equipo compartido</strong>. Puedes editarlo o guardarlo en tu lista.</span>
+      </div>
+      <button
+        onclick="saveSharedTeamAsMine()"
+        class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3 py-1 rounded-lg transition"
+      >
+        Guardar en mis equipos
+      </button>
+    </div>
+  </div>
+
+  <!-- Barra de Herramientas de Gestión (Oculta en Modo Captura) -->
+  <div class="max-w-3xl mx-auto px-3 sm:px-4 pt-3 pb-1 edit-control">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          onclick="openPokemonModal()"
+          class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5"
+        >
+          <span class="text-base leading-none">+</span> Añadir Pokémon
+        </button>
+
+        <button
+          onclick="openShowdownModal()"
+          class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+          </svg>
+          Importar / Exportar Showdown
+        </button>
+      </div>
+
+      <button
+        onclick="resetToDefaultTeam()"
+        class="text-xs text-gray-500 hover:text-red-500 underline px-2 py-1 rounded transition"
+      >
+        Restaurar equipo ejemplo
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenedor Principal de Tarjetas de Equipo -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 py-3" id="captureArea">
+    <div id="teamContainer" class="space-y-3">
+      <!-- Las tarjetas se renderizan dinámicamente aquí -->
+    </div>
+  </main>
+
+  <!-- Toast / Notificación flotante (Reemplazo elegante de alert()) -->
+  <div
+    id="toastMessage"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-gray-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"
+  ></div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: AÑADIR / EDITAR POKÉMON                                      -->
+  <!-- ===================================================================== -->
+  <div id="pokemonModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-3 overflow-y-auto">
+    <div class="poke-card w-full max-w-xl rounded-2xl p-4 sm:p-6 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-700">
+        <h2 id="modalTitle" class="text-base sm:text-lg font-bold">Editar Pokémon</h2>
+        <button type="button" onclick="closePokemonModal()" class="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400">✕</button>
+      </div>
+
+      <form id="pokemonForm" onsubmit="savePokemonForm(event)" class="space-y-4 mt-4 text-xs sm:text-sm">
+        <input type="hidden" id="editIndex" value="-1" />
+
+        <!-- Fila 1: Nombre, Nivel, Tier -->
+        <div class="grid grid-cols-12 gap-2.5">
+          <div class="col-span-6 sm:col-span-6">
+            <label class="block text-xs font-semibold mb-1">Pokémon (Inglés p/ Sprite)</label>
+            <input
+              type="text"
+              id="fieldName"
+              list="pokemonSuggestions"
+              required
+              placeholder="Ej: Garchomp"
+              oninput="handlePokemonNameAutocomplete(this.value)"
+              class="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-transparent focus:ring-2 focus:ring-blue-500 outline-none"
+            />
+            <datalist id="pokemonSuggestions"></datalist>
+          </div>
+
+          <div class="col-span-3 sm:col-span-3">
+            <label class="block text-xs font-semibold mb-1">Nivel</label>
+            <input
+              type="number"
+              id="fieldLevel"
+              min="1"
+              max="100"
+              value="100"
+              class="w-full px-2.5 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-transparent focus:ring-2 focus:ring-blue-500 outline-none"
+            />
+          </div>
+
+          <div class="col-span-3 sm:col-span-3">
+            <label class="block text-xs font-semibold mb-1">Tier</label>
+            <select
+              id="fieldTier"
+              class="w-full px-2 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-blue-500 outline-none"
+            >
+              <option value="OU">OU</option>
+              <option value="UU">UU</option>
+              <option value="NU">NU</option>
+              <option value="Ubers">Ubers</option>
+              <option value="LC">LC</option>
+              <option value="Untiered">Untiered</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Fila 2: Tipos -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Tipo 1</label>
+            <select id="fieldType1" class="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Tipo 2 (Opcional)</label>
+            <select id="fieldType2" class="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 outline-none"></select>
+          </div>
+        </div>
+
+        <!-- Fila 3: Naturaleza, Habilidad, Objeto -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Naturaleza</label>
+            <input
+              type="text"
+              id="fieldNature"
+              list="natureSuggestions"
+              placeholder="Ej: Alegre"
+              class="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-transparent outline-none"
+            />
+            <datalist id="natureSuggestions"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Habilidad</label>
+            <input
+              type="text"
+              id="fieldAbility"
+              placeholder="Ej: Chorro Arena"
+              class="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-transparent outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Objeto</label>
+            <input
+              type="text"
+              id="fieldItem"
+              placeholder="Ej: Restos"
+              class="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-transparent outline-none"
+            />
+          </div>
+        </div>
+
+        <!-- Fila 4: Tabla de IVs y EVs -->
+        <div class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">Estadísticas (IVs 0-31 / EVs 0-252)</span>
+            <span id="evTotalCounter" class="text-xs font-bold text-emerald-600">Total EVs: 0 / 510</span>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-gray-400">
+            <div></div>
+            <div>PS</div>
+            <div>ATQ</div>
+            <div>DEF</div>
+            <div>AtE</div>
+            <div>DeE</div>
+            <div>VEL</div>
+          </div>
+
+          <!-- Inputs IV -->
+          <div class="grid grid-cols-7 gap-1 items-center">
+            <span class="text-[11px] font-bold px-1.5 py-1 rounded bg-emerald-500 text-white text-center">IV</span>
+            <input type="number" id="iv_hp" min="0" max="31" value="31" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+            <input type="number" id="iv_atk" min="0" max="31" value="31" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+            <input type="number" id="iv_def" min="0" max="31" value="31" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+            <input type="number" id="iv_spa" min="0" max="31" value="31" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+            <input type="number" id="iv_spd" min="0" max="31" value="31" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+            <input type="number" id="iv_spe" min="0" max="31" value="31" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+          </div>
+
+          <!-- Inputs EV -->
+          <div class="grid grid-cols-7 gap-1 items-center">
+            <span class="text-[11px] font-bold px-1.5 py-1 rounded bg-blue-500 text-white text-center">EV</span>
+            <input type="number" id="ev_hp" min="0" max="252" value="0" oninput="updateEvCounter()" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+            <input type="number" id="ev_atk" min="0" max="252" value="0" oninput="updateEvCounter()" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+            <input type="number" id="ev_def" min="0" max="252" value="0" oninput="updateEvCounter()" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+            <input type="number" id="ev_spa" min="0" max="252" value="0" oninput="updateEvCounter()" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+            <input type="number" id="ev_spd" min="0" max="252" value="0" oninput="updateEvCounter()" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+            <input type="number" id="ev_spe" min="0" max="252" value="0" oninput="updateEvCounter()" class="w-full text-center py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent" />
+          </div>
+        </div>
+
+        <!-- Fila 5: Los 4 Movimientos -->
+        <div>
+          <label class="block text-xs font-semibold mb-1.5">Movimientos y Color de Tipo</label>
+          <div id="movesInputsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Fila 6: Nota estratégica inferior -->
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nota Estratégica (Banner azul inferior)</label>
+          <input
+            type="text"
+            id="fieldNote"
+            placeholder="Ej: Sacar contra atacantes especiales y meter Trampa Rocas..."
+            class="w-full px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-transparent outline-none"
+          />
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+          <button
+            type="button"
+            onclick="closePokemonModal()"
+            class="px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-700 text-xs font-semibold hover:bg-gray-100 dark:hover:bg-gray-800"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm"
+          >
+            Guardar Pokémon
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: IMPORTADOR / EXPORTADOR POKÉMON SHOWDOWN                     -->
+  <!-- ===================================================================== -->
+  <div id="showdownModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-3">
+    <div class="poke-card w-full max-w-lg rounded-2xl p-4 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-700">
+        <h2 class="text-base sm:text-lg font-bold">Importar / Exportar (Formato Showdown)</h2>
+        <button type="button" onclick="closeShowdownModal()" class="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400">✕</button>
+      </div>
+
+      <p class="text-xs text-gray-500 mt-3 mb-2">
+        Pega aquí tu equipo exportado desde <strong>Pokémon Showdown</strong> o copia el texto generado para compartirlo:
+      </p>
+
+      <textarea
+        id="showdownTextarea"
+        rows="10"
+        placeholder="Hippowdon @ Chople Berry&#10;Ability: Sand Stream&#10;EVs: 252 HP / 252 Def / 4 SpD&#10;Impish Nature&#10;- Stealth Rock&#10;- Yawn&#10;- Endure&#10;- Roar"
+        class="w-full p-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-transparent font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none"
+      ></textarea>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+        <button
+          type="button"
+          onclick="copyShowdownText()"
+          class="px-3.5 py-2 rounded-xl border border-gray-300 dark:border-gray-700 text-xs font-semibold hover:bg-gray-100 dark:hover:bg-gray-800"
+        >
+          Copiar Texto
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="closeShowdownModal()"
+            class="px-3.5 py-2 rounded-xl border border-gray-300 dark:border-gray-700 text-xs font-semibold hover:bg-gray-100 dark:hover:bg-gray-800"
+          >
+            Cerrar
+          </button>
+          <button
+            type="button"
+            onclick="importFromShowdownText()"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm"
+          >
+            Importar Equipo
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: COMPARTIR EQUIPO CON AMIGO (ENLACE, CÓDIGO E IMAGEN PNG)     -->
+  <!-- ===================================================================== -->
+  <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-3 overflow-y-auto">
+    <div class="poke-card w-full max-w-lg rounded-2xl p-4 sm:p-6 shadow-2xl my-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-200 dark:border-gray-700">
+        <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+          <span>Enviar Equipo a un Amigo</span>
+        </h2>
+        <button onclick="closeShareModal()" class="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400">✕</button>
+      </div>
+
+      <div class="space-y-4 mt-4 text-xs sm:text-sm">
+        <!-- Opción 1: Enlace directo -->
+        <div class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-indigo-600 dark:text-indigo-400">1. Enlace directo para navegador</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold">Recomendado en Web</span>
+          </div>
+          <p class="text-xs text-gray-500">
+            Tu equipo va comprimido dentro del mismo enlace. Cuando tu amigo lo abra, verá estas mismas fichas al instante.
+          </p>
+          <div class="flex gap-1.5">
+            <input
+              type="text"
+              id="shareUrlInput"
+              readonly
+              class="flex-1 min-w-0 px-2.5 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 font-mono text-[11px] outline-none"
+            />
+            <button
+              type="button"
+              onclick="copyShareUrl()"
+              class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3.5 py-2 rounded-lg text-xs shrink-0 transition"
+            >
+              Copiar Enlace
+            </button>
+          </div>
+          <!-- Aviso si está abierto como archivo local file:// -->
+          <div id="localFileWarning" class="hidden text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 rounded-lg p-2 leading-snug">
+            <strong>Nota:</strong> Estás abriendo este HTML desde tu carpeta local (<code>file://</code>). Si subes este archivo gratis a <strong>GitHub Pages</strong>, <strong>Netlify</strong> o <strong>Firebase Hosting</strong>, el enlace será clicable en Discord/WhatsApp. Si no, usa la <strong>Opción 2</strong> o <strong>3</strong> de abajo.
+          </div>
+        </div>
+
+        <!-- Opción 2: Código de equipo compartible (Funciona incluso sin internet/hosting) -->
+        <div class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 space-y-2">
+          <span class="font-bold text-emerald-600 dark:text-emerald-400 block">2. Código de Equipo (Sin necesidad de servidor)</span>
+          <p class="text-xs text-gray-500">
+            Copia este código y envíaselo por chat. Tu amigo solo tiene que pegarlo abajo y pulsar <strong>Cargar Código</strong>.
+          </p>
+          <div class="flex gap-1.5">
+            <input
+              type="text"
+              id="shareCodeInput"
+              placeholder="POKEMMO_TEAM:..."
+              class="flex-1 min-w-0 px-2.5 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent font-mono text-[11px] outline-none"
+            />
+            <button
+              type="button"
+              onclick="copyShareCode()"
+              class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-2 rounded-lg text-xs shrink-0 transition"
+            >
+              Copiar
+            </button>
+            <button
+              type="button"
+              onclick="loadFromShareCode()"
+              class="bg-gray-800 hover:bg-gray-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-semibold px-3 py-2 rounded-lg text-xs shrink-0 transition"
+            >
+              Cargar
+            </button>
+          </div>
+        </div>
+
+        <!-- Opción 3: Descargar Imagen PNG -->
+        <div class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3">
+          <div>
+            <span class="font-bold block">3. Descargar Ficha como Imagen PNG</span>
+            <p class="text-xs text-gray-500 mt-0.5">Ideal para enviarla directa por WhatsApp, Discord o Telegram.</p>
+          </div>
+          <button
+            type="button"
+            id="downloadPngBtn"
+            onclick="downloadTeamAsPng()"
+            class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs shrink-0 transition flex items-center gap-1.5 shadow-xs"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span>Descargar PNG</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex justify-end mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
+        <button
+          type="button"
+          onclick="closeShareModal()"
+          class="px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-700 text-xs font-semibold hover:bg-gray-100 dark:hover:bg-gray-800"
+        >
+          Listo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE APLICACIÓN, BASE DE DATOS Y PARSER SHOWDOWN                 -->
+  <!-- ===================================================================== -->
+  <script>
+    // Lista de tipos elementales en español
+    const TYPES_ES = [
+      "Normal", "Fuego", "Agua", "Planta", "Electrico", "Hielo",
+      "Lucha", "Veneno", "Tierra", "Volador", "Psiquico", "Bicho",
+      "Roca", "Fantasma", "Dragon", "Siniestro", "Acero"
+    ];
+
+    const TYPE_LABELS = {
+      Normal: "Normal", Fuego: "Fuego", Agua: "Agua", Planta: "Planta",
+      Electrico: "Eléctrico", Hielo: "Hielo", Lucha: "Lucha", Veneno: "Veneno",
+      Tierra: "Tierra", Volador: "Volador", Psiquico: "Psíquico", Bicho: "Bicho",
+      Roca: "Roca", Fantasma: "Fantasma", Dragon: "Dragón", Siniestro: "Siniestro",
+      Acero: "Acero"
+    };
+
+    // Base de datos rápida para autocompletar tipos, tier y nombres de sprites en PokéMMO
+    const POKEDEX_QUICK_DB = {
+      "Hippowdon": { types: ["Tierra"], tier: "UU" },
+      "Chansey": { types: ["Normal"], tier: "OU" },
+      "Slowbro": { types: ["Agua", "Psiquico"], tier: "OU" },
+      "Poliwrath": { types: ["Agua", "Lucha"], tier: "UU" },
+      "Politoed": { types: ["Agua"], tier: "UU" },
+      "Pelipper": { types: ["Agua", "Volador"], tier: "OU" },
+      "Garchomp": { types: ["Dragon", "Tierra"], tier: "OU" },
+      "Tyranitar": { types: ["Roca", "Siniestro"], tier: "OU" },
+      "Ferrothorn": { types: ["Planta", "Acero"], tier: "OU" },
+      "Rotom-Wash": { types: ["Electrico", "Agua"], tier: "OU" },
+      "Scizor": { types: ["Bicho", "Acero"], tier: "OU" },
+      "Volcarona": { types: ["Bicho", "Fuego"], tier: "OU" },
+      "Dragonite": { types: ["Dragon", "Volador"], tier: "OU" },
+      "Starmie": { types: ["Agua", "Psiquico"], tier: "OU" },
+      "Gengar": { types: ["Fantasma", "Veneno"], tier: "OU" },
+      "Skarmory": { types: ["Acero", "Volador"], tier: "OU" },
+      "Blissey": { types: ["Normal"], tier: "UU" },
+      "Gliscor": { types: ["Tierra", "Volador"], tier: "OU" },
+      "Conkeldurr": { types: ["Lucha"], tier: "OU" },
+      "Hydreigon": { types: ["Siniestro", "Dragon"], tier: "OU" },
+      "Reuniclus": { types: ["Psiquico"], tier: "OU" },
+      "Jellicent": { types: ["Agua", "Fantasma"], tier: "OU" },
+      "Excadrill": { types: ["Tierra", "Acero"], tier: "OU" },
+      "Weavile": { types: ["Siniestro", "Hielo"], tier: "OU" },
+      "Magnezone": { types: ["Electrico", "Acero"], tier: "OU" },
+      "Amoonguss": { types: ["Planta", "Veneno"], tier: "OU" },
+      "Mienshao": { types: ["Lucha"], tier: "UU" },
+      "Crobat": { types: ["Veneno", "Volador"], tier: "UU" },
+      "Kingdra": { types: ["Agua", "Dragon"], tier: "UU" },
+      "Ludicolo": { types: ["Agua", "Planta"], tier: "NU" },
+      "Kabutops": { types: ["Roca", "Agua"], tier: "NU" },
+      "Breloom": { types: ["Planta", "Lucha"], tier: "OU" },
+      "Togekiss": { types: ["Normal", "Volador"], tier: "UU" },
+      "Zapdos": { types: ["Electrico", "Volador"], tier: "OU" },
+      "Salamence": { types: ["Dragon", "Volador"], tier: "OU" },
+      "Metagross": { types: ["Acero", "Psiquico"], tier: "OU" },
+      "Infernape": { types: ["Fuego", "Lucha"], tier: "OU" },
+      "Lucario": { types: ["Lucha", "Acero"], tier: "UU" },
+      "Swampert": { types: ["Agua", "Tierra"], tier: "UU" },
+      "Empoleon": { types: ["Agua", "Acero"], tier: "UU" },
+      "Snorlax": { types: ["Normal"], tier: "UU" },
+      "Umbreon": { types: ["Siniestro"], tier: "UU" },
+      "Espeon": { types: ["Psiquico"], tier: "UU" },
+      "Vaporeon": { types: ["Agua"], tier: "UU" },
+      "Jolteon": { types: ["Electrico"], tier: "UU" },
+      "Darmanitan": { types: ["Fuego"], tier: "UU" },
+      "Chandelure": { types: ["Fantasma", "Fuego"], tier: "OU" },
+      "Haxorus": { types: ["Dragon"], tier: "UU" },
+      "Cofagrigus": { types: ["Fantasma"], tier: "UU" },
+      "Porygon2": { types: ["Normal"], tier: "UU" }
+    };
+
+    // Naturalezas en español e inglés para Showdown
+    const NATURES_MAP = {
+      "Adamant": "Firme", "Jolly": "Alegre", "Modest": "Modesta", "Timid": "Miedosa",
+      "Bold": "Osada", "Impish": "Agitada", "Calm": "Serena", "Careful": "Cauta",
+      "Relaxed": "Plácida", "Sassy": "Grosera", "Brave": "Audaz", "Quiet": "Mansa",
+      "Naive": "Ingenua", "Hasty": "Activa", "Naughty": "Pícara", "Lonely": "Huraña",
+      "Mild": "Afable", "Rash": "Alocada", "Gentle": "Amable", "Lax": "Floja",
+      "Serious": "Seria", "Hardy": "Fuerte", "Docile": "Dócil", "Bashful": "Tímida", "Quirky": "Rara"
+    };
+
+    // Diccionario rápido de movimientos comunes (EN -> ES + Tipo) para el importador de Showdown
+    const MOVES_DICT = {
+      "stealth rock": { name: "Trampa Rocas", type: "Roca" },
+      "yawn": { name: "Bostezo", type: "Normal" },
+      "endure": { name: "Aguante", type: "Normal" },
+      "roar": { name: "Rugido", type: "Normal" },
+      "teleport": { name: "Teletransporte", type: "Psiquico" },
+      "soft-boiled": { name: "Amortiguador", type: "Normal" },
+      "seismic toss": { name: "Sísmico", type: "Lucha" },
+      "toxic": { name: "Tóxico", type: "Veneno" },
+      "scald": { name: "Escaldar", type: "Agua" },
+      "slack off": { name: "Relajo", type: "Normal" },
+      "drain punch": { name: "Puño Drenaje", type: "Lucha" },
+      "ice punch": { name: "Puño Hielo", type: "Hielo" },
+      "waterfall": { name: "Cascada", type: "Agua" },
+      "belly drum": { name: "Tambor", type: "Normal" },
+      "bounce": { name: "Bote", type: "Volador" },
+      "hurricane": { name: "Vendaval", type: "Volador" },
+      "u-turn": { name: "Ida y Vuelta", type: "Bicho" },
+      "roost": { name: "Respiro", type: "Volador" },
+      "earthquake": { name: "Terremoto", type: "Tierra" },
+      "close combat": { name: "A Bocajarro", type: "Lucha" },
+      "draco meteor": { name: "Cometa Draco", type: "Dragon" },
+      "flamethrower": { name: "Lanzallamas", type: "Fuego" },
+      "ice beam": { name: "Rayo Hielo", type: "Hielo" },
+      "thunderbolt": { name: "Rayo", type: "Electrico" },
+      "volt switch": { name: "Voltiocambio", type: "Electrico" },
+      "defog": { name: "Despejar", type: "Volador" },
+      "rapid spin": { name: "Giro Rápido", type: "Normal" },
+      "spikes": { name: "Púas", type: "Tierra" },
+      "swords dance": { name: "Danza Espada", type: "Normal" },
+      "dragon dance": { name: "Danza Dragón", type: "Dragon" },
+      "calm mind": { name: "Paz Mental", type: "Psiquico" },
+      "nasty plot": { name: "Maquinación", type: "Siniestro" },
+      "bullet punch": { name: "Puño Bala", type: "Acero" },
+      "mach punch": { name: "Ultrapuño", type: "Lucha" },
+      "crunch": { name: "Triturar", type: "Siniestro" },
+      "pursuit": { name: "Persecución", type: "Siniestro" },
+      "knock off": { name: "Desarme", type: "Siniestro" },
+      "shadow ball": { name: "Bola Sombra", type: "Fantasma" },
+      "psychic": { name: "Psíquico", type: "Psiquico" },
+      "psyshock": { name: "Psicocarga", type: "Psiquico" },
+      "energy ball": { name: "Energibola", type: "Planta" },
+      "giga drain": { name: "Gigadrenado", type: "Planta" },
+      "leech seed": { name: "Drenadoras", type: "Planta" },
+      "spore": { name: "Espora", type: "Planta" },
+      "protect": { name: "Protección", type: "Normal" },
+      "wish": { name: "Deseo", type: "Normal" },
+      "heal bell": { name: "Campana Cura", type: "Normal" },
+      "aromatherapy": { name: "Aromaterapia", type: "Planta" },
+      "will-o-wisp": { name: "Fuego Fatuo", type: "Fuego" },
+      "thunder wave": { name: "Onda Trueno", type: "Electrico" },
+      "stone edge": { name: "Roca Afilada", type: "Roca" },
+      "rock slide": { name: "Avalancha", type: "Roca" },
+      "iron head": { name: "Cabeza de Hierro", type: "Acero" },
+      "gyro ball": { name: "Giro Bola", type: "Acero" },
+      "hydro pump": { name: "Hidrobomba", type: "Agua" },
+      "surf": { name: "Surf", type: "Agua" },
+      "outrage": { name: "Enfado", type: "Dragon" },
+      "dragon claw": { name: "Garra Dragón", type: "Dragon" },
+      "fire blast": { name: "Llamarada", type: "Fuego" },
+      "flare blitz": { name: "Envite Ígneo", type: "Fuego" },
+      "brave bird": { name: "Pájaro Osado", type: "Volador" },
+      "extreme speed": { name: "Velocidad Extrema", type: "Normal" },
+      "facade": { name: "Imagen", type: "Normal" }
+    };
+
+    // Equipo exacto de la captura traducido al español para PokéMMO como ejemplo inicial
+    const DEFAULT_TEAM = [
+      {
+        name: "Hippowdon",
+        level: 100,
+        tier: "UU",
+        types: ["Tierra"],
+        nature: "Agitada",
+        ability: "Chorro Arena",
+        item: "Baya Chiri",
+        ivs: { hp: 31, atk: 0, def: 31, spa: 0, spd: 31, spe: 0 },
+        evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 6, spe: 0 },
+        moves: [
+          { name: "Trampa Rocas", type: "Roca" },
+          { name: "Bostezo", type: "Normal" },
+          { name: "Aguante", type: "Normal" },
+          { name: "Rugido", type: "Normal" }
+        ],
+        note: "Ante atacantes especiales Agua/Planta/Hielo cambiar a Chansey y meter Trampa Rocas"
+      },
+      {
+        name: "Chansey",
+        level: 100,
+        tier: "OU",
+        types: ["Normal"],
+        nature: "Serena",
+        ability: "Cura Natural",
+        item: "Mineral Evol.",
+        ivs: { hp: 31, atk: 0, def: 31, spa: 0, spd: 31, spe: 0 },
+        evs: { hp: 252, atk: 0, def: 6, spa: 0, spd: 252, spe: 0 },
+        moves: [
+          { name: "Trampa Rocas", type: "Roca" },
+          { name: "Teletransporte", type: "Psiquico" },
+          { name: "", type: "Normal" },
+          { name: "", type: "Normal" }
+        ],
+        note: ""
+      },
+      {
+        name: "Slowbro",
+        level: 100,
+        tier: "OU",
+        types: ["Agua", "Psiquico"],
+        nature: "Osada",
+        ability: "Regeneración",
+        item: "Ninguno",
+        ivs: { hp: 31, atk: 0, def: 31, spa: 0, spd: 31, spe: 0 },
+        evs: { hp: 252, atk: 0, def: 252, spa: 0, spd: 6, spe: 0 },
+        moves: [
+          { name: "Bostezo", type: "Normal" },
+          { name: "Teletransporte", type: "Psiquico" },
+          { name: "", type: "Normal" },
+          { name: "", type: "Normal" }
+        ],
+        note: ""
+      },
+      {
+        name: "Poliwrath",
+        level: 100,
+        tier: "UU",
+        types: ["Agua", "Lucha"],
+        nature: "Alegre",
+        ability: "Nado Rápido",
+        item: "Guante Boxeo",
+        ivs: { hp: 31, atk: 31, def: 31, spa: 0, spd: 31, spe: 31 },
+        evs: { hp: 6, atk: 252, def: 0, spa: 0, spd: 0, spe: 252 },
+        moves: [
+          { name: "Puño Drenaje", type: "Lucha" },
+          { name: "Puño Hielo", type: "Hielo" },
+          { name: "Cascada", type: "Agua" },
+          { name: "Tambor", type: "Normal" }
+        ],
+        note: ""
+      },
+      {
+        name: "Politoed",
+        level: 25,
+        tier: "UU",
+        types: ["Agua"],
+        nature: "--",
+        ability: "Llovizna",
+        item: "Roca Lluvia",
+        ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
+        evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+        moves: [
+          { name: "Bote", type: "Volador" },
+          { name: "", type: "Normal" },
+          { name: "", type: "Normal" },
+          { name: "", type: "Normal" }
+        ],
+        note: "Nivel no superior a 30 aleatorio (sacrificio de clima)"
+      },
+      {
+        name: "Pelipper",
+        level: 25,
+        tier: "OU",
+        types: ["Agua", "Volador"],
+        nature: "--",
+        ability: "Llovizna",
+        item: "Roca Lluvia",
+        ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
+        evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+        moves: [
+          { name: "", type: "Normal" },
+          { name: "", type: "Normal" },
+          { name: "", type: "Normal" },
+          { name: "", type: "Normal" }
+        ],
+        note: ""
+      }
+    ];
+
+    let teamData = [];
+    const STORAGE_KEY = "pokemmo_team_builder_v1";
+    const TITLE_STORAGE_KEY = "pokemmo_team_title_v1";
+    const THEME_STORAGE_KEY = "pokemmo_theme_v1";
+
+    // Inicialización al cargar la página
+    window.addEventListener("DOMContentLoaded", () => {
+      initTheme();
+      initFormSelects();
+
+      // Verificar primero si se abrió mediante un enlace compartido (#team=...)
+      const loadedFromUrl = loadTeamFromUrlHash();
+      if (!loadedFromUrl) {
+        loadTeamFromStorage();
+        const savedTitle = localStorage.getItem(TITLE_STORAGE_KEY);
+        if (savedTitle) document.getElementById("teamTitleInput").value = savedTitle;
+      }
+
+      renderTeam();
+
+      // Guardar título automáticamente al editarlo
+      const titleInput = document.getElementById("teamTitleInput");
+      titleInput.addEventListener("input", () => {
+        localStorage.setItem(TITLE_STORAGE_KEY, titleInput.value);
+      });
+
+      // Escuchar cambios en el hash por si pegan otro enlace en la misma pestaña
+      window.addEventListener("hashchange", () => {
+        if (loadTeamFromUrlHash()) {
+          renderTeam();
+        }
+      });
+    });
+
+    // =========================================================================
+    // GESTIÓN DE TEMA Y MODO CAPTURA
+    // =========================================================================
+    function initTheme() {
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const isDark = savedTheme ? savedTheme === "dark" : prefersDark;
+      applyTheme(isDark);
+    }
+
+    function applyTheme(isDark) {
+      const html = document.documentElement;
+      const sunIcon = document.getElementById("sunIcon");
+      const moonIcon = document.getElementById("moonIcon");
+
+      if (isDark) {
+        html.classList.add("dark");
+        sunIcon.classList.remove("hidden");
+        moonIcon.classList.add("hidden");
+      } else {
+        html.classList.remove("dark");
+        sunIcon.classList.add("hidden");
+        moonIcon.classList.remove("hidden");
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = !document.documentElement.classList.contains("dark");
+      applyTheme(isDark);
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
+    }
+
+    function toggleCaptureMode() {
+      const isCapture = document.body.classList.toggle("capture-mode");
+      const btnText = document.getElementById("captureBtnText");
+      const btn = document.getElementById("toggleCaptureBtn");
+
+      if (isCapture) {
+        btnText.textContent = "Salir Vista Limpia";
+        btn.classList.add("bg-blue-600", "text-white", "border-blue-600");
+        showToast("Modo Captura activado: controles ocultos");
+      } else {
+        btnText.textContent = "Vista Limpia";
+        btn.classList.remove("bg-blue-600", "text-white", "border-blue-600");
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toastMessage");
+      toast.textContent = msg;
+      toast.classList.remove("opacity-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0");
+      }, 2500);
+    }
+
+    // =========================================================================
+    // PERSISTENCIA EN LOCALSTORAGE
+    // =========================================================================
+    function loadTeamFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            teamData = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error("Error leyendo localStorage:", e);
+      }
+      teamData = JSON.parse(JSON.stringify(DEFAULT_TEAM));
+      saveTeamToStorage();
+    }
+
+    function saveTeamToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(teamData));
+      } catch (e) {
+        console.error("Error guardando en localStorage:", e);
+      }
+    }
+
+    function resetToDefaultTeam() {
+      teamData = JSON.parse(JSON.stringify(DEFAULT_TEAM));
+      saveTeamToStorage();
+      renderTeam();
+      showToast("Equipo de ejemplo restaurado");
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE TARJETAS ESTILO WECHAT MINI APP POKÉMMO
+    // =========================================================================
+    function getSpriteSlug(pokemonName) {
+      return pokemonName
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, "")
+        .replace(/\s+/g, "-");
+    }
+
+    function getIvColorClass(val) {
+      const num = Number(val) || 0;
+      if (num >= 31) return "text-red-500 dark:text-red-400 font-bold";
+      if (num === 0) return "text-blue-500 dark:text-blue-400 font-semibold";
+      return "text-gray-700 dark:text-gray-300 font-semibold";
+    }
+
+    function getEvColorClass(val) {
+      const num = Number(val) || 0;
+      if (num >= 252) return "text-emerald-600 dark:text-emerald-400 font-bold";
+      if (num > 0) return "font-semibold";
+      return "text-gray-500 dark:text-gray-400 font-medium";
+    }
+
+    function renderTeam() {
+      const container = document.getElementById("teamContainer");
+      const counter = document.getElementById("teamCounterLabel");
+      counter.textContent = `${teamData.length} / 6 Pokémon`;
+
+      if (teamData.length === 0) {
+        container.innerHTML = `
+          <div class="poke-card rounded-2xl p-8 text-center">
+            <p class="text-sm text-gray-500 mb-3">Aún no hay Pokémon en este equipo.</p>
+            <button onclick="openPokemonModal()" class="bg-blue-600 text-white text-xs font-semibold px-4 py-2 rounded-xl">
+              + Añadir primer Pokémon
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = teamData.map((poke, idx) => {
+        const slug = getSpriteSlug(poke.name);
+        const primarySprite = `https://img.pokemondb.net/sprites/home/normal/${slug}.png`;
+        const fallbackSprite = `https://play.pokemonshowdown.com/sprites/ani/${slug.replace(/-/g, "")}.gif`;
+        const finalFallback = `https://placehold.co/96x96/e9ece6/4b5563?text=${encodeURIComponent(poke.name.slice(0, 6))}`;
+
+        // Render de píldoras de Tipos
+        const typesHtml = (poke.types || []).filter(Boolean).map(t => `
+          <span class="type-${t} text-[11px] font-bold px-2.5 py-0.5 rounded-full leading-tight shadow-2xs">
+            ${TYPE_LABELS[t] || t}
+          </span>
+        `).join("");
+
+        // Render de los 4 movimientos
+        const movesList = [0, 1, 2, 3].map(i => poke.moves?.[i] || { name: "", type: "Normal" });
+        const movesHtml = movesList.map(m => {
+          const hasMove = m.name && m.name.trim() !== "";
+          if (hasMove) {
+            return `
+              <div class="type-${m.type || 'Normal'} text-[11px] sm:text-xs font-semibold text-center py-1 px-1.5 rounded-md truncate shadow-2xs" title="${m.name}">
+                ${m.name}
+              </div>
+            `;
+          }
+          return `
+            <div class="move-empty text-[11px] sm:text-xs font-medium text-center py-1 px-1.5 rounded-md select-none">
+              --
+            </div>
+          `;
+        }).join("");
+
+        // Barra inferior de nota táctica (solo si tiene contenido)
+        const noteHtml = poke.note && poke.note.trim() !== ""
+          ? `<div class="note-banner mt-2 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-medium leading-snug">
+               ${poke.note}
+             </div>`
+          : "";
+
+        return `
+          <article class="poke-card rounded-2xl p-2.5 sm:p-3 relative group">
+            <!-- Controles flotantes de Edición / Eliminar / Reordenar (se ocultan en Vista Limpia) -->
+            <div class="edit-control absolute top-2 right-2 z-10 flex items-center gap-1 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity bg-white/90 dark:bg-gray-900/90 backdrop-blur-xs px-1.5 py-1 rounded-lg border border-gray-200 dark:border-gray-700 shadow-xs">
+              ${idx > 0 ? `<button onclick="movePokemon(${idx}, -1)" title="Subir" class="p-1 hover:text-blue-500 text-xs">↑</button>` : ""}
+              ${idx < teamData.length - 1 ? `<button onclick="movePokemon(${idx}, 1)" title="Bajar" class="p-1 hover:text-blue-500 text-xs">↓</button>` : ""}
+              <button onclick="openPokemonModal(${idx})" title="Editar Pokémon" class="p-1 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950 rounded text-xs font-semibold">
+                Editar
+              </button>
+              <button onclick="deletePokemon(${idx})" title="Eliminar" class="p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-950 rounded text-xs font-semibold">
+                ✕
+              </button>
+            </div>
+
+            <!-- Estructura principal de 2 columnas exactas como la captura -->
+            <div class="flex gap-2.5 sm:gap-3.5 items-stretch">
+              <!-- COLUMNA IZQUIERDA: Caja de Sprite con Lv y Tier -->
+              <div class="sprite-box w-24 sm:w-28 shrink-0 rounded-xl p-1.5 flex flex-col justify-between relative">
+                <!-- Fila superior de insignias: Lv.100 a la izq, Tier a la der -->
+                <div class="flex items-center justify-between gap-1 z-10">
+                  <span class="bg-white/95 dark:bg-gray-800/95 text-gray-800 dark:text-gray-100 text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded shadow-2xs leading-none">
+                    Lv.${poke.level || 100}
+                  </span>
+                  <span class="tier-${poke.tier || 'OU'} text-[10px] sm:text-[11px] font-extrabold px-1.5 py-0.5 rounded shadow-2xs leading-none">
+                    ${poke.tier || "OU"}
+                  </span>
+                </div>
+
+                <!-- Imagen del Sprite centrada -->
+                <div class="flex-1 flex items-center justify-center my-1 overflow-hidden">
+                  <img
+                    src="${primarySprite}"
+                    alt="${poke.name}"
+                    loading="lazy"
+                    onerror="if(!this.dataset.triedFallback){this.dataset.triedFallback='1';this.src='${fallbackSprite}';}else{this.src='${finalFallback}';}"
+                    class="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-xs select-none"
+                  />
+                </div>
+              </div>
+
+              <!-- COLUMNA DERECHA: Datos, Naturaleza/Habilidad/Objeto, IV/EV y Movimientos -->
+              <div class="flex-1 min-w-0 flex flex-col justify-between">
+                <!-- Fila 1: Nombre del Pokémon + Tipos -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 pr-14 sm:pr-0">
+                  <h3 class="text-base sm:text-lg font-extrabold tracking-tight leading-none">
+                    ${poke.name}
+                  </h3>
+                  <div class="flex items-center gap-1">
+                    ${typesHtml}
+                  </div>
+                </div>
+
+                <!-- Fila 2: Naturaleza | Habilidad | Objeto -->
+                <div class="flex flex-wrap items-center text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 mt-1.5 gap-y-0.5">
+                  <span class="pr-2 divider-v">
+                    Naturaleza: <strong class="font-semibold text-gray-800 dark:text-gray-200">${poke.nature || "--"}</strong>
+                  </span>
+                  <span class="px-2 divider-v">
+                    Habilidad: <strong class="font-semibold text-gray-800 dark:text-gray-200">${poke.ability || "--"}</strong>
+                  </span>
+                  <span class="pl-2">
+                    Objeto: <strong class="font-semibold text-gray-800 dark:text-gray-200">${poke.item || "Ninguno"}</strong>
+                  </span>
+                </div>
+
+                <!-- Fila 3: Tabla limpia de IVs y EVs -->
+                <div class="mt-2">
+                  <div class="grid grid-cols-7 text-center text-[10px] sm:text-[11px] text-gray-400 font-medium mb-0.5">
+                    <div></div>
+                    <div>PS</div>
+                    <div>Ataque</div>
+                    <div>Defensa</div>
+                    <div>At. Esp</div>
+                    <div>Def. Esp</div>
+                    <div>Veloc.</div>
+                  </div>
+
+                  <!-- Fila IV -->
+                  <div class="grid grid-cols-7 items-center text-center text-[11px] sm:text-xs py-0.5">
+                    <div class="text-left">
+                      <span class="inline-block bg-emerald-500 text-white text-[9px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded leading-none">
+                        IV
+                      </span>
+                    </div>
+                    <div class="${getIvColorClass(poke.ivs.hp)}">${poke.ivs.hp}</div>
+                    <div class="${getIvColorClass(poke.ivs.atk)}">${poke.ivs.atk}</div>
+                    <div class="${getIvColorClass(poke.ivs.def)}">${poke.ivs.def}</div>
+                    <div class="${getIvColorClass(poke.ivs.spa)}">${poke.ivs.spa}</div>
+                    <div class="${getIvColorClass(poke.ivs.spd)}">${poke.ivs.spd}</div>
+                    <div class="${getIvColorClass(poke.ivs.spe)}">${poke.ivs.spe}</div>
+                  </div>
+
+                  <!-- Fila EV -->
+                  <div class="grid grid-cols-7 items-center text-center text-[11px] sm:text-xs py-0.5">
+                    <div class="text-left">
+                      <span class="inline-block bg-blue-500 text-white text-[9px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded leading-none">
+                        EV
+                      </span>
+                    </div>
+                    <div class="${getEvColorClass(poke.evs.hp)}">${poke.evs.hp}</div>
+                    <div class="${getEvColorClass(poke.evs.atk)}">${poke.evs.atk}</div>
+                    <div class="${getEvColorClass(poke.evs.def)}">${poke.evs.def}</div>
+                    <div class="${getEvColorClass(poke.evs.spa)}">${poke.evs.spa}</div>
+                    <div class="${getEvColorClass(poke.evs.spd)}">${poke.evs.spd}</div>
+                    <div class="${getEvColorClass(poke.evs.spe)}">${poke.evs.spe}</div>
+                  </div>
+                </div>
+
+                <!-- Fila 4: 4 Píldoras de Movimientos -->
+                <div class="grid grid-cols-4 gap-1.5 mt-2">
+                  ${movesHtml}
+                </div>
+
+                <!-- Fila 5: Nota táctica opcional -->
+                ${noteHtml}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // MODAL DE EDICIÓN Y CREACIÓN DE POKÉMON
+    // =========================================================================
+    function initFormSelects() {
+      // Poblar datalists de Pokémon y Naturalezas
+      const pokeList = document.getElementById("pokemonSuggestions");
+      pokeList.innerHTML = Object.keys(POKEDEX_QUICK_DB)
+        .map(name => `<option value="${name}">`)
+        .join("");
+
+      const natList = document.getElementById("natureSuggestions");
+      natList.innerHTML = Object.values(NATURES_MAP)
+        .map(nat => `<option value="${nat}">`)
+        .join("");
+
+      // Poblar selectores de Tipo 1 y Tipo 2
+      const type1Sel = document.getElementById("fieldType1");
+      const type2Sel = document.getElementById("fieldType2");
+
+      type1Sel.innerHTML = TYPES_ES.map(t => `<option value="${t}">${TYPE_LABELS[t]}</option>`).join("");
+      type2Sel.innerHTML = `<option value="">-- Ninguno --</option>` +
+        TYPES_ES.map(t => `<option value="${t}">${TYPE_LABELS[t]}</option>`).join("");
+
+      // Generar los 4 bloques de inputs de Movimientos
+      const movesContainer = document.getElementById("movesInputsContainer");
+      movesContainer.innerHTML = [0, 1, 2, 3].map(i => `
+        <div class="flex gap-1.5">
+          <input
+            type="text"
+            id="moveName_${i}"
+            placeholder="Movimiento ${i + 1}"
+            oninput="autoDetectMoveType(${i}, this.value)"
+            class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent outline-none"
+          />
+          <select
+            id="moveType_${i}"
+            class="w-24 px-1.5 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs outline-none"
+          >
+            ${TYPES_ES.map(t => `<option value="${t}">${TYPE_LABELS[t]}</option>`).join("")}
+          </select>
+        </div>
+      `).join("");
+    }
+
+    function handlePokemonNameAutocomplete(val) {
+      const clean = val.trim();
+      const matchKey = Object.keys(POKEDEX_QUICK_DB).find(
+        k => k.toLowerCase() === clean.toLowerCase()
+      );
+      if (matchKey) {
+        const info = POKEDEX_QUICK_DB[matchKey];
+        document.getElementById("fieldType1").value = info.types[0] || "Normal";
+        document.getElementById("fieldType2").value = info.types[1] || "";
+        document.getElementById("fieldTier").value = info.tier || "OU";
+      }
+    }
+
+    function autoDetectMoveType(index, moveText) {
+      const lower = moveText.trim().toLowerCase();
+      // Buscar coincidencia en diccionario en inglés o español
+      for (const [enKey, data] of Object.entries(MOVES_DICT)) {
+        if (enKey === lower || data.name.toLowerCase() === lower) {
+          document.getElementById(`moveType_${index}`).value = data.type;
+          break;
+        }
+      }
+    }
+
+    function updateEvCounter() {
+      const stats = ["hp", "atk", "def", "spa", "spd", "spe"];
+      const total = stats.reduce((acc, s) => acc + (Number(document.getElementById(`ev_${s}`).value) || 0), 0);
+      const label = document.getElementById("evTotalCounter");
+      label.textContent = `Total EVs: ${total} / 510`;
+      if (total > 510) {
+        label.className = "text-xs font-bold text-red-500";
+      } else {
+        label.className = "text-xs font-bold text-emerald-600";
+      }
+    }
+
+    function openPokemonModal(index = -1) {
+      if (index === -1 && teamData.length >= 6) {
+        showToast("El equipo ya tiene el máximo de 6 Pokémon");
+        return;
+      }
+
+      const modal = document.getElementById("pokemonModal");
+      document.getElementById("editIndex").value = index;
+      document.getElementById("modalTitle").textContent = index === -1 ? "Añadir Pokémon al Equipo" : "Editar Pokémon";
+
+      if (index >= 0 && teamData[index]) {
+        const p = teamData[index];
+        document.getElementById("fieldName").value = p.name;
+        document.getElementById("fieldLevel").value = p.level;
+        document.getElementById("fieldTier").value = p.tier;
+        document.getElementById("fieldType1").value = p.types[0] || "Normal";
+        document.getElementById("fieldType2").value = p.types[1] || "";
+        document.getElementById("fieldNature").value = p.nature === "--" ? "" : p.nature;
+        document.getElementById("fieldAbility").value = p.ability === "--" ? "" : p.ability;
+        document.getElementById("fieldItem").value = p.item === "Ninguno" ? "" : p.item;
+        document.getElementById("fieldNote").value = p.note || "";
+
+        ["hp", "atk", "def", "spa", "spd", "spe"].forEach(s => {
+          document.getElementById(`iv_${s}`).value = p.ivs[s];
+          document.getElementById(`ev_${s}`).value = p.evs[s];
+        });
+
+        [0, 1, 2, 3].forEach(i => {
+          document.getElementById(`moveName_${i}`).value = p.moves[i]?.name || "";
+          document.getElementById(`moveType_${i}`).value = p.moves[i]?.type || "Normal";
+        });
+      } else {
+        // Valores por defecto para nuevo Pokémon
+        document.getElementById("pokemonForm").reset();
+        document.getElementById("fieldLevel").value = 100;
+        document.getElementById("fieldTier").value = "OU";
+        ["hp", "atk", "def", "spa", "spd", "spe"].forEach(s => {
+          document.getElementById(`iv_${s}`).value = 31;
+          document.getElementById(`ev_${s}`).value = 0;
+        });
+      }
+
+      updateEvCounter();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closePokemonModal() {
+      const modal = document.getElementById("pokemonModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function savePokemonForm(e) {
+      e.preventDefault();
+      const index = Number(document.getElementById("editIndex").value);
+
+      const evs = {
+        hp: Math.min(252, Math.max(0, Number(document.getElementById("ev_hp").value) || 0)),
+        atk: Math.min(252, Math.max(0, Number(document.getElementById("ev_atk").value) || 0)),
+        def: Math.min(252, Math.max(0, Number(document.getElementById("ev_def").value) || 0)),
+        spa: Math.min(252, Math.max(0, Number(document.getElementById("ev_spa").value) || 0)),
+        spd: Math.min(252, Math.max(0, Number(document.getElementById("ev_spd").value) || 0)),
+        spe: Math.min(252, Math.max(0, Number(document.getElementById("ev_spe").value) || 0))
+      };
+
+      const totalEvs = Object.values(evs).reduce((a, b) => a + b, 0);
+      if (totalEvs > 510) {
+        showToast("Error: La suma de EVs no puede superar 510");
+        return;
+      }
+
+      const type1 = document.getElementById("fieldType1").value;
+      const type2 = document.getElementById("fieldType2").value;
+      const types = type2 && type2 !== type1 ? [type1, type2] : [type1];
+
+      const pokeObj = {
+        name: document.getElementById("fieldName").value.trim(),
+        level: Math.min(100, Math.max(1, Number(document.getElementById("fieldLevel").value) || 100)),
+        tier: document.getElementById("fieldTier").value,
+        types,
+        nature: document.getElementById("fieldNature").value.trim() || "--",
+        ability: document.getElementById("fieldAbility").value.trim() || "--",
+        item: document.getElementById("fieldItem").value.trim() || "Ninguno",
+        ivs: {
+          hp: Math.min(31, Math.max(0, Number(document.getElementById("iv_hp").value) || 0)),
+          atk: Math.min(31, Math.max(0, Number(document.getElementById("iv_atk").value) || 0)),
+          def: Math.min(31, Math.max(0, Number(document.getElementById("iv_def").value) || 0)),
+          spa: Math.min(31, Math.max(0, Number(document.getElementById("iv_spa").value) || 0)),
+          spd: Math.min(31, Math.max(0, Number(document.getElementById("iv_spd").value) || 0)),
+          spe: Math.min(31, Math.max(0, Number(document.getElementById("iv_spe").value) || 0))
+        },
+        evs,
+        moves: [0, 1, 2, 3].map(i => ({
+          name: document.getElementById(`moveName_${i}`).value.trim(),
+          type: document.getElementById(`moveType_${i}`).value
+        })),
+        note: document.getElementById("fieldNote").value.trim()
+      };
+
+      if (index >= 0) {
+        teamData[index] = pokeObj;
+        showToast(`${pokeObj.name} actualizado`);
+      } else {
+        teamData.push(pokeObj);
+        showToast(`${pokeObj.name} añadido al equipo`);
+      }
+
+      saveTeamToStorage();
+      renderTeam();
+      closePokemonModal();
+    }
+
+    function deletePokemon(index) {
+      const removed = teamData.splice(index, 1)[0];
+      saveTeamToStorage();
+      renderTeam();
+      showToast(`${removed.name} eliminado`);
+    }
+
+    function movePokemon(index, direction) {
+      const target = index + direction;
+      if (target < 0 || target >= teamData.length) return;
+      const temp = teamData[index];
+      teamData[index] = teamData[target];
+      teamData[target] = temp;
+      saveTeamToStorage();
+      renderTeam();
+    }
+
+    // =========================================================================
+    // IMPORTADOR Y EXPORTADOR POKÉMON SHOWDOWN
+    // =========================================================================
+    function openShowdownModal() {
+      const modal = document.getElementById("showdownModal");
+      document.getElementById("showdownTextarea").value = exportToShowdownText();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeShowdownModal() {
+      const modal = document.getElementById("showdownModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function exportToShowdownText() {
+      return teamData.map(p => {
+        const lines = [];
+        lines.push(p.item && p.item !== "Ninguno" ? `${p.name} @ ${p.item}` : p.name);
+        if (p.ability && p.ability !== "--") lines.push(`Ability: ${p.ability}`);
+        if (p.level && p.level !== 100) lines.push(`Level: ${p.level}`);
+
+        const statLabels = { hp: "HP", atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe" };
+        const evParts = Object.entries(p.evs)
+          .filter(([, val]) => val > 0)
+          .map(([k, val]) => `${val} ${statLabels[k]}`);
+        if (evParts.length > 0) lines.push(`EVs: ${evParts.join(" / ")}`);
+
+        if (p.nature && p.nature !== "--") lines.push(`${p.nature} Nature`);
+
+        const ivParts = Object.entries(p.ivs)
+          .filter(([, val]) => val < 31)
+          .map(([k, val]) => `${val} ${statLabels[k]}`);
+        if (ivParts.length > 0) lines.push(`IVs: ${ivParts.join(" / ")}`);
+
+        (p.moves || []).forEach(m => {
+          if (m.name && m.name.trim() !== "") {
+            lines.push(`- ${m.name}`);
+          }
+        });
+
+        return lines.join("\n");
+      }).join("\n\n");
+    }
+
+    function copyShowdownText() {
+      const textarea = document.getElementById("showdownTextarea");
+      textarea.select();
+      document.execCommand("copy");
+      showToast("Equipo copiado al portapapeles");
+    }
+
+    function importFromShowdownText() {
+      const raw = document.getElementById("showdownTextarea").value.trim();
+      if (!raw) {
+        showToast("Pega primero un bloque de texto de Showdown");
+        return;
+      }
+
+      const blocks = raw.split(/\n\s*\n/).slice(0, 6);
+      const parsedTeam = [];
+
+      blocks.forEach(block => {
+        const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
+        if (lines.length === 0) return;
+
+        // Primera línea: Nombre (M/F) @ Objeto
+        let firstLine = lines[0];
+        let item = "Ninguno";
+        if (firstLine.includes("@")) {
+          const parts = firstLine.split("@");
+          firstLine = parts[0].trim();
+          item = parts[1].trim();
+        }
+        // Limpiar género (M) / (F) y apodos Nickname (Species)
+        firstLine = firstLine.replace(/\s*\([MF]\)\s*$/i, "").trim();
+        const parenMatch = firstLine.match(/\(([^)]+)\)/);
+        const name = parenMatch ? parenMatch[1].trim() : firstLine;
+
+        const dbInfo = Object.entries(POKEDEX_QUICK_DB).find(
+          ([k]) => k.toLowerCase() === name.toLowerCase()
+        )?.[1];
+
+        const poke = {
+          name,
+          level: 100,
+          tier: dbInfo?.tier || "OU",
+          types: dbInfo?.types ? [...dbInfo.types] : ["Normal"],
+          nature: "--",
+          ability: "--",
+          item,
+          ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
+          evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+          moves: [],
+          note: ""
+        };
+
+        const statMap = { hp: "hp", atk: "atk", def: "def", spa: "spa", spd: "spd", spe: "spe" };
+
+        lines.slice(1).forEach(line => {
+          if (line.startsWith("Ability:")) {
+            poke.ability = line.replace("Ability:", "").trim();
+          } else if (line.startsWith("Level:")) {
+            poke.level = Number(line.replace("Level:", "").trim()) || 100;
+          } else if (line.startsWith("EVs:")) {
+            line.replace("EVs:", "").split("/").forEach(seg => {
+              const m = seg.trim().match(/^(\d+)\s+(HP|Atk|Def|SpA|SpD|Spe)$/i);
+              if (m) poke.evs[statMap[m[2].toLowerCase()]] = Number(m[1]);
+            });
+          } else if (line.startsWith("IVs:")) {
+            line.replace("IVs:", "").split("/").forEach(seg => {
+              const m = seg.trim().match(/^(\d+)\s+(HP|Atk|Def|SpA|SpD|Spe)$/i);
+              if (m) poke.ivs[statMap[m[2].toLowerCase()]] = Number(m[1]);
+            });
+          } else if (line.endsWith("Nature")) {
+            const natEn = line.replace("Nature", "").trim();
+            poke.nature = NATURES_MAP[natEn] || natEn;
+          } else if (line.startsWith("-")) {
+            const moveRaw = line.replace(/^-+/, "").trim();
+            const dictEntry = MOVES_DICT[moveRaw.toLowerCase()];
+            poke.moves.push({
+              name: dictEntry ? dictEntry.name : moveRaw,
+              type: dictEntry ? dictEntry.type : "Normal"
+            });
+          }
+        });
+
+        while (poke.moves.length < 4) {
+          poke.moves.push({ name: "", type: "Normal" });
+        }
+
+        parsedTeam.push(poke);
+      });
+
+      if (parsedTeam.length > 0) {
+        teamData = parsedTeam;
+        saveTeamToStorage();
+        renderTeam();
+        closeShowdownModal();
+        showToast(`${parsedTeam.length} Pokémon importados correctamente`);
+      } else {
+        showToast("No se pudo interpretar el formato de texto");
+      }
+    }
+
+    // =========================================================================
+    // SISTEMA PARA COMPARTIR EQUIPO (URL CODIFICADA, CÓDIGO COMPACTO Y PNG)
+    // =========================================================================
+    function encodePayloadToBase64(obj) {
+      const jsonStr = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(jsonStr);
+      let binString = "";
+      bytes.forEach(b => { binString += String.fromCharCode(b); });
+      return btoa(binString).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeBase64ToPayload(b64Url) {
+      let b64 = b64Url.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const binString = atob(b64);
+      const bytes = new Uint8Array(binString.length);
+      for (let i = 0; i < binString.length; i++) {
+        bytes[i] = binString.charCodeAt(i);
+      }
+      const jsonStr = new TextDecoder().decode(bytes);
+      return JSON.parse(jsonStr);
+    }
+
+    function buildSharePayload() {
+      return {
+        v: 1,
+        title: document.getElementById("teamTitleInput").value.trim() || "Lista de Equipo — PokéMMO",
+        theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
+        team: teamData
+      };
+    }
+
+    function loadTeamFromUrlHash() {
+      try {
+        const hash = window.location.hash || "";
+        const match = hash.match(/team=([A-Za-z0-9\-_]+)/);
+        if (!match) return false;
+
+        const payload = decodeBase64ToPayload(match[1]);
+        if (payload && Array.isArray(payload.team) && payload.team.length > 0) {
+          teamData = payload.team;
+          if (payload.title) {
+            document.getElementById("teamTitleInput").value = payload.title;
+          }
+          if (payload.theme) {
+            applyTheme(payload.theme === "dark");
+          }
+          document.getElementById("sharedBanner").classList.remove("hidden");
+          showToast("¡Equipo compartido cargado!");
+          return true;
+        }
+      } catch (err) {
+        console.error("Error decodificando equipo desde URL:", err);
+      }
+      return false;
+    }
+
+    function saveSharedTeamAsMine() {
+      saveTeamToStorage();
+      localStorage.setItem(TITLE_STORAGE_KEY, document.getElementById("teamTitleInput").value);
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      document.getElementById("sharedBanner").classList.add("hidden");
+      showToast("Equipo guardado en tu navegador");
+    }
+
+    function openShareModal() {
+      const encoded = encodePayloadToBase64(buildSharePayload());
+      const baseUrl = window.location.href.split("#")[0];
+      const fullShareUrl = `${baseUrl}#team=${encoded}`;
+
+      document.getElementById("shareUrlInput").value = fullShareUrl;
+      document.getElementById("shareCodeInput").value = `POKEMMO_TEAM:${encoded}`;
+
+      // Mostrar recomendación si está ejecutando el HTML localmente (file://)
+      const warningEl = document.getElementById("localFileWarning");
+      if (window.location.protocol === "file:") {
+        warningEl.classList.remove("hidden");
+      } else {
+        warningEl.classList.add("hidden");
+      }
+
+      const modal = document.getElementById("shareModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeShareModal() {
+      const modal = document.getElementById("shareModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function copyInputText(inputId, successMsg) {
+      const input = document.getElementById(inputId);
+      input.select();
+      input.setSelectionRange(0, 999999);
+      document.execCommand("copy");
+      showToast(successMsg);
+    }
+
+    function copyShareUrl() {
+      copyInputText("shareUrlInput", "Enlace copiado: envíaselo a tu amigo");
+    }
+
+    function copyShareCode() {
+      copyInputText("shareCodeInput", "Código de equipo copiado");
+    }
+
+    function loadFromShareCode() {
+      const raw = document.getElementById("shareCodeInput").value.trim();
+      const cleaned = raw.replace(/^POKEMMO_TEAM:/i, "").trim();
+      if (!cleaned) {
+        showToast("Pega un código válido primero");
+        return;
+      }
+
+      try {
+        const payload = decodeBase64ToPayload(cleaned);
+        if (payload && Array.isArray(payload.team) && payload.team.length > 0) {
+          teamData = payload.team;
+          if (payload.title) {
+            document.getElementById("teamTitleInput").value = payload.title;
+            localStorage.setItem(TITLE_STORAGE_KEY, payload.title);
+          }
+          saveTeamToStorage();
+          renderTeam();
+          closeShareModal();
+          showToast(`¡Equipo cargado (${teamData.length} Pokémon)!`);
+        } else {
+          showToast("El código no contiene un equipo válido");
+        }
+      } catch (e) {
+        showToast("Código inválido o incompleto");
+      }
+    }
+
+    async function downloadTeamAsPng() {
+      const btn = document.getElementById("downloadPngBtn");
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span>Generando...</span>`;
+
+      const wasCapture = document.body.classList.contains("capture-mode");
+      if (!wasCapture) document.body.classList.add("capture-mode");
+
+      try {
+        const target = document.getElementById("captureArea");
+        const isDark = document.documentElement.classList.contains("dark");
+        const canvas = await html2canvas(target, {
+          backgroundColor: isDark ? "#0f1115" : "#f4f5f7",
+          scale: 2,
+          useCORS: true,
+          allowTaint: true
+        });
+
+        const link = document.createElement("a");
+        const safeTitle = (document.getElementById("teamTitleInput").value || "equipo_pokemmo")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_");
+        link.download = `${safeTitle}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        showToast("Imagen PNG descargada");
+      } catch (err) {
+        console.error("Error generando PNG:", err);
+        showToast("Usa Vista Limpia y captura de pantalla si el navegador bloquea sprites externos");
+      } finally {
+        if (!wasCapture) document.body.classList.remove("capture-mode");
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+  </script>
+</body>
+</html>
